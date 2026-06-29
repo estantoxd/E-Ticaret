@@ -1,36 +1,118 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🛍️ Nova Shop - Modern E-Ticaret Platformu
 
-## Getting Started
+Nova Shop, küçük ve orta ölçekli işletmelerin dijitalleşmesini kolaylaştırmak amacıyla tasarlanmış, uçtan uca modern ve güvenli bir e-ticaret web uygulamasıdır. Proje, Türkiye'deki ödeme alışkanlıklarına uygun olarak **İyzico Checkout Form** entegrasyonuna sahip tam kapsamlı bir sipariş-stok döngüsü barındırmaktadır.
 
-First, run the development server:
+## 🚀 Öne Çıkan Özellikler
 
+### 👤 Müşteri Arayüzü (Responsive & Mobile-First)
+* **Dinamik Vitrin:** Öne çıkan ürünler, kategoriler ve özelleştirilmiş kampanya bannerları.
+* **Akıllı Filtreleme:** Kategoriye, fiyat aralığına, arama terimlerine göre anlık sunucu taraflı filtreleme (SSR) ve gelişmiş sıralama.
+* **Alışveriş Sepeti:** Kullanıcı deneyimini kesintiye uğratmayan, `localStorage` tabanlı istemci taraflı sepet yönetimi.
+* **Güvenli Ödeme:** İyzico 3D Secure destekli Checkout Form entegrasyonu.
+* **Sipariş Takibi:** Kullanıcıların geçmiş siparişlerini ve güncel kargo durumlarını izleyebileceği panel.
+
+### 🛡️ Yönetici (Admin) Paneli (`/admin`)
+* **Dashboard:** Toplam satış tutarı, sipariş adetleri, grafiksel gelir analizi ve son siparişlerin takibi.
+* **Ürün Yönetimi:** Zod ve React Hook Form destekli tip güvenli ürün ekleme, düzenleme, silme ve stok takibi.
+* **Görsel Yönetimi:** Ürün görselleri için **Cloudinary** API entegrasyonu ile bulut depolama desteği.
+* **Kategori Yönetimi:** Kategorileri dinamik olarak oluşturma ve yönetme imkanı.
+* **Sipariş Yönetimi:** Sipariş durumlarını (PENDING, PAID, CANCELLED, REFUNDED) anlık güncelleme yetkisi.
+* **Güvenlik:** Sadece `ADMIN` rolüne sahip kullanıcıların erişebildiği middleware korumalı rotalar.
+
+### 💳 İyzico Ödeme & Stok Otomasyon Akışı
+1. Kullanıcı sepetiyle birlikte ödeme sayfasına geçer ve fatura/teslimat bilgilerini girer.
+2. Sipariş veritabanına **`PENDING`** statüsünde kaydedilir ve ürünlerin stokları veritabanında **atomik transaction** ile anında düşürülür.
+3. İyzico Checkout Form API çağrılarak kullanıcıya güvenli ödeme ekranı gösterilir.
+4. Ödeme başarıyla tamamlandığında İyzico callback URL'e token gönderir. Sistem bu tokenı doğrular, siparişi **`PAID`** statüsüne getirir.
+5. **Cron Job Entegrasyonu:** Ödeme aşamasında bırakılan veya başarısız olan siparişler için 30 dakikalık zaman aşımı süresi uygulanır. Her 30 dakikada bir çalışan arka plan göreti (Cron), zaman aşımına uğramış `PENDING` siparişleri iptal eder (`CANCELLED`) ve düşülen stokları güvenli bir şekilde ürün envanterine iade eder.
+
+---
+
+## 📸 Ekran Görüntüleri
+
+### 🏠 Ana Sayfa
+![Ana Sayfa](public/screenshots/home.png)
+
+### 🔍 Ürün Listesi & Filtreleme
+![Ürün Listesi](public/screenshots/products.png)
+
+### 📊 Yönetici Paneli (Dashboard)
+![Yönetici Dashboard](public/screenshots/admin_dashboard.png)
+
+### 📦 Yönetici Ürün Yönetimi
+![Yönetici Ürün Yönetimi](public/screenshots/admin_products.png)
+
+---
+
+## 🛠️ Teknolojik Altyapı
+
+* **Frontend:** Next.js 16 (App Router), TypeScript, Tailwind CSS, Lucide React
+* **Backend:** Next.js API Routes, NextAuth.js (Session-based Auth)
+* **Veritabanı & ORM:** Prisma ORM, SQLite (Yerelde hızlı test için) / PostgreSQL uyumlu şema
+* **Ödeme Entegrasyonu:** İyzipay Node.js SDK
+* **Medya Yönetimi:** Cloudinary API
+
+---
+
+## 📦 Kurulum ve Çalıştırma
+
+### 1. Depoyu Klonlayın
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/kullanici-adi/e-ticaret.git
+cd e-ticaret
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Bağımlılıkları Yükleyin
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Çevre Değişkenlerini Tanımlayın
+Kök dizinde bir `.env` dosyası oluşturun ve aşağıdaki değişkenleri projenize göre doldurun:
+```env
+# Database Settings
+DATABASE_URL="file:./dev.db"
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Next Auth Settings
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-super-secret-auth-key"
 
-## Learn More
+# Iyzico Integration Settings
+IYZICO_API_KEY="your-iyzico-api-key"
+IYZICO_SECRET_KEY="your-iyzico-secret-key"
+IYZICO_BASE_URL="https://sandbox-api.iyzipay.com"
 
-To learn more about Next.js, take a look at the following resources:
+# Cloudinary (Media Upload)
+CLOUDINARY_CLOUD_NAME="your-cloudinary-name"
+CLOUDINARY_API_KEY="your-cloudinary-key"
+CLOUDINARY_API_SECRET="your-cloudinary-secret"
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Cron Settings
+CRON_SECRET="your-cron-secret-key"
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 4. Veritabanını Hazırlayın ve Seed Edin
+Prisma şemasını SQLite veritabanına uygulayın ve mock ürünleri/kullanıcıları içeri aktarın:
+```bash
+npx prisma db push
+npx tsx prisma/seed.ts
+```
 
-## Deploy on Vercel
+### 5. Geliştirme Sunucusunu Başlatın
+```bash
+npm run dev
+```
+Uygulama tarayıcınızda **[http://localhost:3000](http://localhost:3000)** adresinde çalışacaktır.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🔑 Test Kullanıcı Bilgileri
+
+Projede test yapabilmeniz için aşağıdaki hazır hesaplar tanımlanmıştır:
+
+* **Müşteri (User) Hesabı:**
+  * **E-posta:** `demo@eticaret.com`
+  * **Şifre:** `demo123`
+* **Yönetici (Admin) Hesabı:**
+  * **E-posta:** `admin@eticaret.com`
+  * **Şifre:** `admin123`

@@ -1,0 +1,95 @@
+// E-Ticaret Veritabanı Şeması (SQLite Uyumlu Versiyon)
+// Harici veritabanı sunucusu kurulumu gerektirmeden hemen çalışır
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Kullanıcı modeli
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("USER") // USER veya ADMIN
+  phone     String?
+  address   String?
+  city      String?
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Kategori modeli
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("categories")
+}
+
+// Ürün modeli
+model Product {
+  id           String      @id @default(cuid())
+  name         String
+  slug         String      @unique
+  description  String?
+  price        Float
+  comparePrice Float?      // İndirimli fiyat karşılaştırması için eski fiyat
+  imagesJson   String      @default("[]") // Görsel URL'leri JSON string olarak tutulacak
+  stock        Int         @default(0)
+  isActive     Boolean     @default(true)
+  categoryId   String
+  category     Category    @relation(fields: [categoryId], references: [id])
+  orderItems   OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@map("products")
+}
+
+// Sipariş modeli
+model Order {
+  id          String      @id @default(cuid())
+  orderNumber String      @unique // Sipariş numarası (örn: SIP-20240101-001)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  status      String      @default("PENDING") // PENDING, PAID, SHIPPED, DELIVERED, CANCELLED
+  totalAmount Float
+  address     String
+  city        String
+  phone       String
+  note        String?
+  paymentId   String?     // İyzico ödeme ID'si
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("orders")
+}
+
+// Sipariş kalemi modeli
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float   // Sipariş anındaki fiyat
+
+  @@map("order_items")
+}
